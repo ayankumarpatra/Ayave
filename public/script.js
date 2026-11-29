@@ -219,15 +219,18 @@ const totalTimeEl = document.getElementById("total-time");
 // 4. YOUTUBE IFRAME API SETUP
 // ============================================================
 window.onYouTubeIframeAPIReady = function () {
+    
     ytPlayer = new YT.Player("youtube-player", {
         height: "100%",
         width: "100%",
         playerVars: {
-            playsinline: 1,
-            controls: 0,
-            rel: 0,
-            modestbranding: 1
-        },
+        playsinline: 1,
+        controls: 0,
+        rel: 0,
+        modestbranding: 1,
+        enablejsapi: 1,
+        origin: window.location.origin
+    },
         events: {
             onReady: onPlayerReady,
             onStateChange: onPlayerStateChange,
