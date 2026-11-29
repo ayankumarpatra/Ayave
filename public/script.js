@@ -4,47 +4,47 @@
 // Every song's thumbnail is fetched automatically from YouTube:
 // https://img.youtube.com/vi/<youtubeId>/hqdefault.jpg
 const SONGS = [
-    // --- BENGALI SONGS ---
+    // --- Top BENGALI SONGS ---
     {
         id: 1,
-        title: "Amar Bhitor Bahire",
-        artist: "Bappa Mazumder",
+        title: "Naam Na Jana Pakhi",
+        artist: "Arijit Singh, Shreya Ghoshal",
         category: "bengali",
-        youtubeId: "kJQP7kiw5Fk",
-        isFavorite: true
+        youtubeId: "JiV8MLQjJsw",
+        isFavorite: false
     },
     {
         id: 2,
-        title: "Ektu Bosho",
-        artist: "Anupam Roy",
+        title: "O Mon Re",
+        artist: " TanveerEvan,PiranKhan,Yash,Madhumita ",
         category: "bengali",
-        youtubeId: "3JZ_D3ELwOQ",
+        youtubeId: "QXSgZxUyEos",
         isFavorite: false
     },
     {
         id: 3,
-        title: "Khola Janala ",
-        artist: "Barisha Khan",
+        title: "Amar Bhindesi Tara",
+        artist: "Somlata Acharyya Chowdhury & Upal Sengupta",
         category: "bengali",
-        youtubeId: "mMOtKlPv_Qs",
+        youtubeId: "tNTbs9bk_1I",
         isFavorite: true
     },
 
-    // --- HINDI SONGS ---
+    // --- Top HINDI SONGS ---
     {
         id: 4,
-        title: "Vaaste",
-        artist: "Dhvani Bhanushali",
+        title: "Choo Lo",
+        artist: "The Local Train",
         category: "hindi",
-        youtubeId: "BBAyRBTfsOU",
+        youtubeId: "sFMRqxCexDk",
         isFavorite: true
     },
     {
         id: 5,
-        title: "Sajna ",
-        artist: "Darshan Raval",
+        title: "Tumse Mohabbat Hai",
+        artist: "Smriti Thakur , JalRaj",
         category: "hindi",
-        youtubeId: "YkjOuYP8wjc",
+        youtubeId: "ySVHUjkEHbc",
         isFavorite: false
     },
     {
@@ -56,31 +56,75 @@ const SONGS = [
         isFavorite: false
     },
 
-    // --- ENGLISH SONGS ---
+    // --- Top ENGLISH SONGS ---
     {
         id: 7,
-        title: "Blinding Lights",
-        artist: "The Weeknd",
+        title: "Unstoppable ",
+        artist: "Sia",
         category: "english",
-        youtubeId: "4NRXx6U8ABQ",
+        youtubeId: "YaEG2aWJnZ8",
         isFavorite: true
     },
     {
         id: 8,
-        title: "Shape of You",
-        artist: "Ed Sheeran",
+        title: "Somewhere Only We Know",
+        artist: "Keane ",
         category: "english",
-        youtubeId: "JGwWNGJdvx8",
-        isFavorite: false
+        youtubeId: "Oextk-If8HQ",
+        isFavorite: true
     },
     {
         id: 9,
-        title: "Lofi Chill Beats",
-        artist: "Lofi Girl",
+        title: "Let Me Down Slowly",
+        artist: "Alec Benjamin",
         category: "english",
-        youtubeId: "jfKfPfyJRdk",
+        youtubeId: "50VNCymT-Cs",
         isFavorite: false
-    }
+    }, 
+
+    // Other Songs , not on top 
+
+    {
+        id: 10,
+        title: "Sajna ",
+        artist: "Darshan Raval",
+        category: "hindi",
+        youtubeId: "YkjOuYP8wjc",
+        isFavorite: false
+    } ,
+    {
+        id: 11,
+        title: "Vaaste",
+        artist: "Dhvani Bhanushali",
+        category: "hindi",
+        youtubeId: "BBAyRBTfsOU",
+        isFavorite: true
+    },
+    {
+        id: 12,
+        title: "Khola Janala ",
+        artist: "Barisha Khan",
+        category: "bengali",
+        youtubeId: "mMOtKlPv_Qs",
+        isFavorite: false
+    },
+    {
+        id: 13,
+        title: "Hridoyer Rong",
+        artist: "Anupam Roy, Lagnajita , Jisshu , Koel ",
+        category: "bengali",
+        youtubeId: "76QOT-1ryKI",
+        isFavorite: false
+    },
+    {
+        id: 14,
+        title: "Thik Emon Ebhabe",
+        artist: "Arijit Singh",
+        category: "bengali",
+        youtubeId: "hjaAeQ2k7FM",
+        isFavorite: false
+    },
+
 ];
 
 function getYoutubeThumbnail(youtubeId) {
