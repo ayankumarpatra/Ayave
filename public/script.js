@@ -815,3 +815,6 @@ document.getElementById("nav-favorites").addEventListener("click", () => {
 // ============================================================
 renderSongs();
 renderFavorites();
+if (window.YT && window.YT.Player && !ytPlayer) {
+    window.onYouTubeIframeAPIReady();
+}
