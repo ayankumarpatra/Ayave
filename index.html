@@ -3,10 +3,260 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Spotify : Music for Moods</title>
-    <link rel="icon" href="/assets/logo.png">
+    <title>AYAVE — Music for Moods</title>
+    <link rel="icon" href="./assets/logo.png">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for clean UI icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a2a2a;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #404040;
+        }
+        input[type="range"] {
+            accent-color: #1db954;
+        }
+    </style>
 </head>
-<body>
-    
+<body class="bg-black text-white h-screen flex flex-col overflow-hidden select-none font-sans">
+
+    <!-- MAIN WORKSPACE: Left Sidebar + Full-Width Main Content -->
+    <div class="flex flex-1 gap-2 p-2 overflow-hidden">
+
+        <!-- LEFT SIDEBAR -->
+        <aside class="w-64 lg:w-72 flex-shrink-0 flex flex-col gap-2 hidden md:flex">
+            <!-- Top Navigation Card -->
+            <div class="bg-[#121212] rounded-xl p-4 flex flex-col gap-4">
+                <div class="flex items-center gap-3">
+                    <img src="./assets/logo.png" alt="AYAVE Logo" class="w-8 h-8 rounded-full object-cover">
+                    <h1 class="font-bold text-lg tracking-wide leading-none">AYAVE</h1>
+                </div>
+
+                <nav class="flex flex-col gap-3 text-sm font-semibold">
+                    <button id="nav-home" class="flex items-center gap-4 text-white hover:text-white transition text-left">
+                        <i class="fa-solid fa-house text-lg w-5 text-center"></i>
+                        <span>Home</span>
+                    </button>
+                    <button id="nav-favorites" class="flex items-center gap-4 text-neutral-400 hover:text-white transition text-left">
+                        <i class="fa-solid fa-heart text-lg w-5 text-center text-emerald-400"></i>
+                        <span>My Favorites</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Your Library Card -->
+            <div class="bg-[#121212] rounded-xl p-4 flex-1 flex flex-col overflow-hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-3 text-neutral-300 font-semibold text-sm">
+                        <img src="./assets/library_icon.png" alt="Library" class="w-5 h-5 opacity-80">
+                        <span>Your Library</span>
+                    </div>
+                    <span id="fav-count-badge" class="text-xs bg-neutral-800 text-neutral-300 px-2 py-0.5 rounded-full">0 Liked</span>
+                </div>
+
+                <!-- Quick Filter Pills -->
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <button data-filter="all" class="filter-btn bg-white text-black text-xs font-semibold px-3 py-1.5 rounded-full transition">All</button>
+                    <button data-filter="bengali" class="filter-btn bg-neutral-800 text-neutral-200 hover:bg-neutral-700 text-xs font-semibold px-3 py-1.5 rounded-full transition">Bengali</button>
+                    <button data-filter="hindi" class="filter-btn bg-neutral-800 text-neutral-200 hover:bg-neutral-700 text-xs font-semibold px-3 py-1.5 rounded-full transition">Hindi</button>
+                    <button data-filter="english" class="filter-btn bg-neutral-800 text-neutral-200 hover:bg-neutral-700 text-xs font-semibold px-3 py-1.5 rounded-full transition">English</button>
+                </div>
+
+                <!-- Sidebar Favorites List -->
+                <p class="text-xs uppercase tracking-wider text-neutral-400 font-semibold mb-2">Favorite Tracks</p>
+                <div id="sidebar-favorites-list" class="flex-1 overflow-y-auto flex flex-col gap-2 pr-1">
+                    <!-- Populated by script.js -->
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA (Full remaining width) -->
+        <main class="flex-1 bg-gradient-to-b from-[#1f2937] via-[#121212] to-[#121212] rounded-xl overflow-y-auto p-5 md:p-6">
+            <!-- Top Bar: Back/Forward + YouTube Search Bar -->
+            <header class="flex flex-wrap items-center justify-between gap-4 mb-6 sticky top-0 z-30 bg-[#121212]/80 backdrop-blur-md -mx-5 -mt-5 px-5 py-3 md:-mx-6 md:-mt-6 md:px-6 rounded-t-xl">
+                <div class="flex items-center gap-2">
+                    <button id="btn-history-back" class="w-8 h-8 rounded-full bg-black/60 flex items-center justify-center hover:bg-black transition" title="Previous Track">
+                        <img src="./assets/backward_icon.png" alt="Back" class="w-4 h-4">
+                    </button>
+                    <button id="btn-history-forward" class="w-8 h-8 rounded-full bg-black/60 flex items-center justify-center hover:bg-black transition" title="Next Track">
+                        <img src="./assets/forward_icon.png" alt="Forward" class="w-4 h-4">
+                    </button>
+                    <!-- Mobile logo -->
+                    <div class="flex items-center gap-2 md:hidden ml-2">
+                        <img src="./assets/logo.png" alt="AYAVE Logo" class="w-7 h-7 rounded-full">
+                        <span class="font-bold text-sm tracking-wide">AYAVE</span>
+                    </div>
+                </div>
+
+                <!-- Search Bar with Live Dropdown & YouTube URL/API Support -->
+                <div class="relative flex-1 max-w-md" id="search-container">
+                    <div class="relative flex items-center">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-neutral-400 text-sm pointer-events-none"></i>
+                        <input
+                            id="search-input"
+                            type="text"
+                            autocomplete="off"
+                            placeholder="Search songs or paste YouTube URL / ID..."
+                            class="w-full bg-neutral-800/90 text-sm text-white placeholder-neutral-400 rounded-full pl-10 pr-20 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        >
+                        <button id="btn-clear-search" class="hidden absolute right-10 text-neutral-400 hover:text-white text-xs px-1.5 py-1" title="Clear search">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                        <button id="btn-yt-key" class="absolute right-2.5 text-neutral-400 hover:text-emerald-400 text-xs px-1.5 py-1 transition" title="Set YouTube Data API Key (optional for live YouTube search)">
+                            <i class="fa-solid fa-key"></i>
+                        </button>
+                    </div>
+
+                    <!-- Search Results Dropdown (pops up in front of content) -->
+                    <div id="search-dropdown" class="hidden absolute left-0 right-0 mt-2 bg-[#1e1e1e] border border-neutral-700 rounded-xl shadow-2xl overflow-hidden z-50 max-h-80 overflow-y-auto">
+                        <!-- Populated dynamically by script.js -->
+                    </div>
+                </div>
+            </header>
+
+            <!-- SECTION 1: TOP 3 CATEGORY CARDS (Bengali, Hindi, English with custom generated backgrounds) -->
+            <section class="mb-8">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl md:text-2xl font-bold tracking-tight">Browse by Language</h2>
+                    <button id="reset-filter-btn" class="text-xs font-semibold text-neutral-400 hover:text-white transition hidden">Show All</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <!-- Bengali Songs Card -->
+                    <div data-category="bengali" class="category-card group relative h-36 overflow-hidden rounded-xl cursor-pointer hover:scale-[1.02] transition duration-200 shadow-lg border border-white/10">
+                        <img src="./assets/bengali_bg.jpg" alt="বাংলা — Bengali Songs" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
+                        <div class="relative z-10 h-full p-4 flex flex-col justify-end">
+                            <h3 class="text-lg font-extrabold leading-tight">Bengali Songs</h3>
+                            <p class="text-xs text-neutral-200/90">বাংলা গান • Soulful melodies</p>
+                        </div>
+                    </div>
+
+                    <!-- Hindi Songs Card -->
+                    <div data-category="hindi" class="category-card group relative h-36 overflow-hidden rounded-xl cursor-pointer hover:scale-[1.02] transition duration-200 shadow-lg border border-white/10">
+                        <img src="./assets/hindi_bg.jpg" alt="हिन्दी — Hindi Songs" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
+                        <div class="relative z-10 h-full p-4 flex flex-col justify-end">
+                            <h3 class="text-lg font-extrabold leading-tight">Hindi Songs</h3>
+                            <p class="text-xs text-neutral-200/90">हिन्दी गाने • Bollywood &amp; acoustic</p>
+                        </div>
+                    </div>
+
+                    <!-- English Songs Card -->
+                    <div data-category="english" class="category-card group relative h-36 overflow-hidden rounded-xl cursor-pointer hover:scale-[1.02] transition duration-200 shadow-lg border border-white/10">
+                        <img src="./assets/english_bg.jpg" alt="English Songs" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
+                        <div class="relative z-10 h-full p-4 flex flex-col justify-end">
+                            <h3 class="text-lg font-extrabold leading-tight">English Songs</h3>
+                            <p class="text-xs text-neutral-200/90">Pop, chill &amp; indie</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 2: MUSIC CARDS (YouTube Thumbnails, Direct Play) -->
+            <section class="mb-8">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 id="songs-section-title" class="text-xl md:text-2xl font-bold tracking-tight">All Songs</h2>
+                    <span id="songs-count-label" class="text-xs text-neutral-400"></span>
+                </div>
+
+                <div id="songs-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                    <!-- Music cards are rendered here by script.js -->
+                </div>
+            </section>
+
+            <!-- SECTION 3: USER'S FAVORITES (Direct music cards with YouTube thumbnails) -->
+            <section id="favorites-section" class="mb-4">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl md:text-2xl font-bold tracking-tight flex items-center gap-2">
+                        <i class="fa-solid fa-heart text-emerald-500 text-lg"></i>
+                        <span>User's Favorites</span>
+                    </h2>
+                    <span class="text-xs text-neutral-400">Click the heart on any song to save it here</span>
+                </div>
+
+                <div id="favorites-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                    <!-- Favorite music cards are rendered here by script.js -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- BOTTOM PLAYER BAR (Compact height, YouTube mini-player at bottom-left, controls at center, volume + attribution at right) -->
+    <footer class="h-20 bg-black border-t border-neutral-900 px-3 sm:px-4 flex items-center justify-between gap-3 flex-shrink-0">
+        <!-- Bottom-Left: Compact YouTube Mini-Player + Song Name & Artist -->
+        <div class="flex items-center gap-3 w-1/3 min-w-0">
+            <!-- Fixed compact 16:9 mini-player container (same bar height, never expands) -->
+            <div class="w-20 h-12 rounded-md overflow-hidden bg-neutral-900 border border-neutral-800 relative flex-shrink-0">
+                <div id="youtube-player" class="w-full h-full"></div>
+                <img id="bar-cover" src="./assets/logo.png" alt="Current Track" class="absolute inset-0 w-full h-full object-cover">
+            </div>
+            <div class="min-w-0">
+                <p id="bar-title" class="text-sm font-semibold truncate">No track selected</p>
+                <p id="bar-artist" class="text-xs text-neutral-400 truncate">Choose a song to play</p>
+            </div>
+            <button id="bar-fav-btn" class="text-neutral-400 hover:text-emerald-400 transition ml-1 flex-shrink-0" title="Toggle Favorite">
+                <i class="fa-regular fa-heart"></i>
+            </button>
+        </div>
+
+        <!-- Bottom-Center: Playback Controls + Progress Bar -->
+        <div class="flex flex-col items-center gap-1.5 w-1/3 max-w-xl">
+            <div class="flex items-center gap-4 sm:gap-5">
+                <button id="btn-shuffle" class="opacity-60 hover:opacity-100 transition" title="Shuffle">
+                    <img src="./assets/player_icon1.png" alt="Shuffle" class="w-4 h-4">
+                </button>
+                <button id="btn-prev" class="opacity-80 hover:opacity-100 transition" title="Previous">
+                    <img src="./assets/player_icon2.png" alt="Previous" class="w-4 h-4">
+                </button>
+                <button id="btn-play-pause" class="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition" title="Play / Pause">
+                    <i id="play-pause-icon" class="fa-solid fa-play text-sm ml-0.5"></i>
+                </button>
+                <button id="btn-next" class="opacity-80 hover:opacity-100 transition" title="Next">
+                    <img src="./assets/player_icon4.png" alt="Next" class="w-4 h-4">
+                </button>
+                <button id="btn-repeat" class="opacity-60 hover:opacity-100 transition" title="Repeat">
+                    <img src="./assets/player_icon5.png" alt="Repeat" class="w-4 h-4">
+                </button>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full flex items-center gap-2 text-[11px] text-neutral-400">
+                <span id="current-time" class="w-9 text-right">0:00</span>
+                <input id="progress-bar" type="range" min="0" max="100" value="0" class="w-full h-1 bg-neutral-700 rounded-lg cursor-pointer">
+                <span id="total-time" class="w-9">0:00</span>
+            </div>
+        </div>
+
+        <!-- Bottom-Right: Playback Attribution + Volume Control -->
+        <div class="hidden sm:flex items-center justify-end gap-4 w-1/3">
+            <div class="hidden xl:block text-right leading-tight max-w-[200px]">
+                <p class="text-[10px] text-neutral-400 truncate">Streamed via YouTube IFrame</p>
+                <p class="text-[10px] text-neutral-500 truncate">Rights belong to respective artists</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btn-mute" class="text-neutral-300 hover:text-white text-sm" title="Mute / Unmute">
+                    <i id="volume-icon" class="fa-solid fa-volume-high"></i>
+                </button>
+                <input id="volume-bar" type="range" min="0" max="100" value="80" class="w-24 h-1 bg-neutral-700 rounded-lg cursor-pointer">
+            </div>
+        </div>
+    </footer>
+
+    <!-- Official YouTube IFrame Player API -->
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <!-- App logic -->
+    <script src="./script.js"></script>
 </body>
 </html>

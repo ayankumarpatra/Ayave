@@ -1,0 +1,770 @@
+// ============================================================
+// 1. SONG DATA (Easy to edit! Add any YouTube Video ID here)
+// ============================================================
+// Every song's thumbnail is fetched automatically from YouTube:
+// https://img.youtube.com/vi/<youtubeId>/hqdefault.jpg
+const SONGS = [
+    // --- BENGALI SONGS ---
+    {
+        id: 1,
+        title: "Amar Bhitor Bahire",
+        artist: "Bappa Mazumder",
+        category: "bengali",
+        youtubeId: "kJQP7kiw5Fk",
+        isFavorite: true
+    },
+    {
+        id: 2,
+        title: "Ektu Bosho",
+        artist: "Anupam Roy",
+        category: "bengali",
+        youtubeId: "3JZ_D3ELwOQ",
+        isFavorite: false
+    },
+    {
+        id: 3,
+        title: "Khola Janala ",
+        artist: "Barisha Khan",
+        category: "bengali",
+        youtubeId: "mMOtKlPv_Qs",
+        isFavorite: true
+    },
+
+    // --- HINDI SONGS ---
+    {
+        id: 4,
+        title: "Vaaste",
+        artist: "Dhvani Bhanushali",
+        category: "hindi",
+        youtubeId: "BBAyRBTfsOU",
+        isFavorite: true
+    },
+    {
+        id: 5,
+        title: "Sajna ",
+        artist: "Darshan Raval",
+        category: "hindi",
+        youtubeId: "YkjOuYP8wjc",
+        isFavorite: false
+    },
+    {
+        id: 6,
+        title: "I Met Her Again",
+        artist: "Maan Panu",
+        category: "hindi",
+        youtubeId: "Glhmg77LfAo",
+        isFavorite: false
+    },
+
+    // --- ENGLISH SONGS ---
+    {
+        id: 7,
+        title: "Blinding Lights",
+        artist: "The Weeknd",
+        category: "english",
+        youtubeId: "4NRXx6U8ABQ",
+        isFavorite: true
+    },
+    {
+        id: 8,
+        title: "Shape of You",
+        artist: "Ed Sheeran",
+        category: "english",
+        youtubeId: "JGwWNGJdvx8",
+        isFavorite: false
+    },
+    {
+        id: 9,
+        title: "Lofi Chill Beats",
+        artist: "Lofi Girl",
+        category: "english",
+        youtubeId: "jfKfPfyJRdk",
+        isFavorite: false
+    }
+];
+
+function getYoutubeThumbnail(youtubeId) {
+    return `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
+}
+
+// Extract a YouTube Video ID from a full URL or raw 11-char ID
+function extractYoutubeId(text) {
+    const trimmed = text.trim();
+    if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+        return trimmed;
+    }
+    const match = trimmed.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    return match ? match[1] : null;
+}
+
+// ============================================================
+// 2. APP STATE
+// ============================================================
+const FAVORITES_STORAGE_KEY = "ayave_favorites";
+const YT_API_KEY_STORAGE = "ayave_yt_api_key";
+
+let activeCategory = "all"; // "all" | "bengali" | "hindi" | "english"
+let searchQuery = "";
+let currentSongIndex = -1;
+let currentCustomTrack = null; // Used when playing a YouTube search/URL track
+let isPlaying = false;
+let isShuffle = false;
+let isRepeat = false;
+let isMuted = false;
+
+let ytPlayer = null;
+let isYtReady = false;
+let progressTimer = null;
+let searchDebounceTimer = null;
+
+let favoriteIds = loadFavorites();
+
+function loadFavorites() {
+    const saved = localStorage.getItem(FAVORITES_STORAGE_KEY);
+    if (saved) {
+        try {
+            return new Set(JSON.parse(saved));
+        } catch (err) {
+            console.warn("Could not parse saved favorites:", err);
+        }
+    }
+    return new Set(SONGS.filter((s) => s.isFavorite).map((s) => s.id));
+}
+
+function saveFavorites() {
+    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify([...favoriteIds]));
+}
+
+// ============================================================
+// 3. DOM ELEMENTS
+// ============================================================
+const songsGrid = document.getElementById("songs-grid");
+const favoritesGrid = document.getElementById("favorites-grid");
+const sidebarFavoritesList = document.getElementById("sidebar-favorites-list");
+const favCountBadge = document.getElementById("fav-count-badge");
+const songsSectionTitle = document.getElementById("songs-section-title");
+const songsCountLabel = document.getElementById("songs-count-label");
+const resetFilterBtn = document.getElementById("reset-filter-btn");
+
+const searchContainer = document.getElementById("search-container");
+const searchInput = document.getElementById("search-input");
+const searchDropdown = document.getElementById("search-dropdown");
+const btnClearSearch = document.getElementById("btn-clear-search");
+const btnYtKey = document.getElementById("btn-yt-key");
+
+const barCover = document.getElementById("bar-cover");
+const barTitle = document.getElementById("bar-title");
+const barArtist = document.getElementById("bar-artist");
+const barFavBtn = document.getElementById("bar-fav-btn");
+
+const btnPlayPause = document.getElementById("btn-play-pause");
+const playPauseIcon = document.getElementById("play-pause-icon");
+const btnPrev = document.getElementById("btn-prev");
+const btnNext = document.getElementById("btn-next");
+const btnShuffle = document.getElementById("btn-shuffle");
+const btnRepeat = document.getElementById("btn-repeat");
+const btnMute = document.getElementById("btn-mute");
+const volumeIcon = document.getElementById("volume-icon");
+
+const progressBar = document.getElementById("progress-bar");
+const volumeBar = document.getElementById("volume-bar");
+const currentTimeEl = document.getElementById("current-time");
+const totalTimeEl = document.getElementById("total-time");
+
+// ============================================================
+// 4. YOUTUBE IFRAME API SETUP
+// ============================================================
+window.onYouTubeIframeAPIReady = function () {
+    ytPlayer = new YT.Player("youtube-player", {
+        height: "100%",
+        width: "100%",
+        playerVars: {
+            playsinline: 1,
+            controls: 0,
+            rel: 0,
+            modestbranding: 1
+        },
+        events: {
+            onReady: onPlayerReady,
+            onStateChange: onPlayerStateChange,
+            onError: onPlayerError
+        }
+    });
+};
+
+function onPlayerReady() {
+    isYtReady = true;
+    ytPlayer.setVolume(Number(volumeBar.value));
+}
+
+function onPlayerStateChange(event) {
+    if (event.data === YT.PlayerState.PLAYING) {
+        isPlaying = true;
+        updatePlayPauseUI();
+        startProgressTimer();
+    } else if (event.data === YT.PlayerState.PAUSED) {
+        isPlaying = false;
+        updatePlayPauseUI();
+        stopProgressTimer();
+    } else if (event.data === YT.PlayerState.ENDED) {
+        stopProgressTimer();
+        if (isRepeat) {
+            ytPlayer.seekTo(0);
+            ytPlayer.playVideo();
+        } else {
+            playNextSong();
+        }
+    }
+}
+
+function onPlayerError(event) {
+    console.warn("YouTube Player error code:", event.data);
+    barArtist.textContent = "Embed blocked by owner — try another song";
+}
+
+// ============================================================
+// 5. RENDERING FUNCTIONS (Using YouTube Thumbnails)
+// ============================================================
+function createSongCard(song) {
+    const isLiked = favoriteIds.has(song.id);
+    const isCurrent = !currentCustomTrack && currentSongIndex !== -1 && SONGS[currentSongIndex].id === song.id;
+    const thumbUrl = getYoutubeThumbnail(song.youtubeId);
+
+    const card = document.createElement("div");
+    card.className = `group bg-[#181818] hover:bg-[#282828] p-3.5 rounded-xl transition duration-200 cursor-pointer flex flex-col relative ${
+        isCurrent ? "ring-2 ring-emerald-500 bg-[#242424]" : ""
+    }`;
+
+    card.innerHTML = `
+        <div class="relative mb-3 overflow-hidden rounded-lg aspect-square bg-neutral-900">
+            <img src="${thumbUrl}" alt="${song.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+            <button class="play-card-btn absolute bottom-2 right-2 w-10 h-10 rounded-full bg-emerald-500 text-black flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition duration-200 hover:scale-105" title="Play ${song.title}">
+                <i class="fa-solid ${isCurrent && isPlaying ? "fa-pause" : "fa-play"} text-sm ${isCurrent && isPlaying ? "" : "ml-0.5"}"></i>
+            </button>
+        </div>
+        <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+                <h3 class="font-semibold text-sm text-white truncate">${song.title}</h3>
+                <p class="text-xs text-neutral-400 truncate mt-0.5">${song.artist}</p>
+            </div>
+            <button class="fav-toggle-btn text-sm pt-0.5 transition ${isLiked ? "text-emerald-400" : "text-neutral-500 hover:text-white"}" title="Toggle Favorite">
+                <i class="${isLiked ? "fa-solid" : "fa-regular"} fa-heart"></i>
+            </button>
+        </div>
+        <span class="mt-2 inline-block self-start text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-800 text-neutral-300">${song.category}</span>
+    `;
+
+    card.addEventListener("click", () => {
+        const index = SONGS.findIndex((s) => s.id === song.id);
+        playSongAtIndex(index);
+    });
+
+    const favBtn = card.querySelector(".fav-toggle-btn");
+    favBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleFavorite(song.id);
+    });
+
+    return card;
+}
+
+function renderSongs() {
+    songsGrid.innerHTML = "";
+
+    const filteredSongs = SONGS.filter((song) => {
+        const matchesCategory = activeCategory === "all" || song.category === activeCategory;
+        const query = searchQuery.trim().toLowerCase();
+        const matchesSearch =
+            !query ||
+            song.title.toLowerCase().includes(query) ||
+            song.artist.toLowerCase().includes(query) ||
+            song.category.toLowerCase().includes(query);
+        return matchesCategory && matchesSearch;
+    });
+
+    const categoryTitles = {
+        all: "All Songs",
+        bengali: "Bengali Songs",
+        hindi: "Hindi Songs",
+        english: "English Songs"
+    };
+    songsSectionTitle.textContent = categoryTitles[activeCategory] || "All Songs";
+    songsCountLabel.textContent = `${filteredSongs.length} ${filteredSongs.length === 1 ? "song" : "songs"}`;
+
+    if (activeCategory !== "all") {
+        resetFilterBtn.classList.remove("hidden");
+    } else {
+        resetFilterBtn.classList.add("hidden");
+    }
+
+    if (filteredSongs.length === 0) {
+        songsGrid.innerHTML = `<p class="col-span-full text-sm text-neutral-400 py-6">No matching songs in this category.</p>`;
+        return;
+    }
+
+    filteredSongs.forEach((song) => {
+        songsGrid.appendChild(createSongCard(song));
+    });
+}
+
+function renderFavorites() {
+    favoritesGrid.innerHTML = "";
+    sidebarFavoritesList.innerHTML = "";
+
+    const favSongs = SONGS.filter((song) => favoriteIds.has(song.id));
+    favCountBadge.textContent = `${favSongs.length} Liked`;
+
+    if (favSongs.length === 0) {
+        favoritesGrid.innerHTML = `<p class="col-span-full text-sm text-neutral-400 py-4">No favorite songs yet. Click the heart icon on any music card!</p>`;
+        sidebarFavoritesList.innerHTML = `<p class="text-xs text-neutral-500">No favorites yet.</p>`;
+        return;
+    }
+
+    favSongs.forEach((song) => {
+        favoritesGrid.appendChild(createSongCard(song));
+
+        const row = document.createElement("button");
+        row.className = "flex items-center gap-3 p-2 rounded-lg hover:bg-neutral-800/80 transition text-left w-full";
+        row.innerHTML = `
+            <img src="${getYoutubeThumbnail(song.youtubeId)}" alt="${song.title}" class="w-10 h-10 rounded object-cover flex-shrink-0">
+            <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold text-white truncate">${song.title}</p>
+                <p class="text-[11px] text-neutral-400 truncate">${song.artist}</p>
+            </div>
+        `;
+        row.addEventListener("click", () => {
+            const index = SONGS.findIndex((s) => s.id === song.id);
+            playSongAtIndex(index);
+        });
+        sidebarFavoritesList.appendChild(row);
+    });
+}
+
+function updateNowPlayingUI(song) {
+    barTitle.textContent = song.title;
+    barArtist.textContent = song.artist;
+    // Hide placeholder image so the compact YouTube mini-player is visible at bottom-left
+    barCover.classList.add("hidden");
+
+    if (song.id) {
+        updateBarFavoriteIcon(song.id);
+    } else {
+        barFavBtn.innerHTML = `<i class="fa-regular fa-heart"></i>`;
+    }
+}
+
+function updateBarFavoriteIcon(songId) {
+    const liked = favoriteIds.has(songId);
+    barFavBtn.innerHTML = `<i class="${liked ? "fa-solid text-emerald-400" : "fa-regular"} fa-heart"></i>`;
+}
+
+function updatePlayPauseUI() {
+    if (isPlaying) {
+        playPauseIcon.className = "fa-solid fa-pause text-sm";
+    } else {
+        playPauseIcon.className = "fa-solid fa-play text-sm ml-0.5";
+    }
+    renderSongs();
+    renderFavorites();
+}
+
+// ============================================================
+// 6. PLAYBACK & INTERACTION LOGIC
+// ============================================================
+function playSongAtIndex(index) {
+    if (index < 0 || index >= SONGS.length) return;
+    currentCustomTrack = null;
+    currentSongIndex = index;
+    const song = SONGS[currentSongIndex];
+
+    updateNowPlayingUI(song);
+
+    if (isYtReady && ytPlayer) {
+        ytPlayer.loadVideoById(song.youtubeId);
+        isPlaying = true;
+        updatePlayPauseUI();
+    } else {
+        alert("YouTube player is still loading. Please try again in a second.");
+    }
+}
+
+function playYoutubeTrack(youtubeId, title, artist) {
+    currentSongIndex = -1;
+    currentCustomTrack = { youtubeId, title, artist };
+
+    updateNowPlayingUI(currentCustomTrack);
+
+    if (isYtReady && ytPlayer) {
+        ytPlayer.loadVideoById(youtubeId);
+        isPlaying = true;
+        updatePlayPauseUI();
+    }
+}
+
+function togglePlayPause() {
+    if (currentSongIndex === -1 && !currentCustomTrack) {
+        playSongAtIndex(0);
+        return;
+    }
+    if (!isYtReady || !ytPlayer) return;
+
+    if (isPlaying) {
+        ytPlayer.pauseVideo();
+    } else {
+        ytPlayer.playVideo();
+    }
+}
+
+function playNextSong() {
+    if (SONGS.length === 0) return;
+    if (isShuffle) {
+        const randomIndex = Math.floor(Math.random() * SONGS.length);
+        playSongAtIndex(randomIndex);
+    } else {
+        const nextIndex = (currentSongIndex + 1) % SONGS.length;
+        playSongAtIndex(nextIndex);
+    }
+}
+
+function playPrevSong() {
+    if (SONGS.length === 0) return;
+    const prevIndex = (currentSongIndex - 1 + SONGS.length) % SONGS.length;
+    playSongAtIndex(prevIndex);
+}
+
+function toggleFavorite(songId) {
+    if (favoriteIds.has(songId)) {
+        favoriteIds.delete(songId);
+    } else {
+        favoriteIds.add(songId);
+    }
+    saveFavorites();
+    if (!currentCustomTrack && currentSongIndex !== -1) {
+        updateBarFavoriteIcon(SONGS[currentSongIndex].id);
+    }
+    renderSongs();
+    renderFavorites();
+}
+
+function setActiveCategory(category) {
+    activeCategory = category;
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+        if (btn.dataset.filter === category) {
+            btn.className = "filter-btn bg-white text-black text-xs font-semibold px-3 py-1.5 rounded-full transition";
+        } else {
+            btn.className = "filter-btn bg-neutral-800 text-neutral-200 hover:bg-neutral-700 text-xs font-semibold px-3 py-1.5 rounded-full transition";
+        }
+    });
+
+    renderSongs();
+}
+
+// ============================================================
+// 7. YOUTUBE SEARCH BAR + DROPDOWN
+// ============================================================
+async function handleSearchDropdown(query) {
+    const trimmed = query.trim();
+    if (!trimmed) {
+        searchDropdown.classList.add("hidden");
+        btnClearSearch.classList.add("hidden");
+        return;
+    }
+
+    btnClearSearch.classList.remove("hidden");
+    searchDropdown.classList.remove("hidden");
+    searchDropdown.innerHTML = "";
+
+    // 1. Check if the user pasted a YouTube URL or Video ID
+    const directYtId = extractYoutubeId(trimmed);
+    if (directYtId) {
+        const item = document.createElement("button");
+        item.className = "w-full flex items-center gap-3 p-3 hover:bg-neutral-800 transition text-left border-b border-neutral-800";
+        item.innerHTML = `
+            <img src="${getYoutubeThumbnail(directYtId)}" alt="YouTube Video" class="w-12 h-9 rounded object-cover flex-shrink-0">
+            <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold text-emerald-400 truncate">Play YouTube Video (${directYtId})</p>
+                <p class="text-[11px] text-neutral-400 truncate">Click to stream immediately</p>
+            </div>
+            <i class="fa-solid fa-play text-xs text-emerald-400"></i>
+        `;
+        item.addEventListener("click", () => {
+            playYoutubeTrack(directYtId, `YouTube Track (${directYtId})`, "YouTube Stream");
+            searchDropdown.classList.add("hidden");
+        });
+        searchDropdown.appendChild(item);
+    }
+
+    // 2. Local catalog matches
+    const lower = trimmed.toLowerCase();
+    const localMatches = SONGS.filter(
+        (s) =>
+            s.title.toLowerCase().includes(lower) ||
+            s.artist.toLowerCase().includes(lower) ||
+            s.category.toLowerCase().includes(lower)
+    );
+
+    if (localMatches.length > 0) {
+        const header = document.createElement("div");
+        header.className = "px-3 py-1.5 text-[10px] uppercase tracking-wider text-neutral-400 bg-neutral-900/80 font-semibold";
+        header.textContent = "In Your Library";
+        searchDropdown.appendChild(header);
+
+        localMatches.forEach((song) => {
+            const row = document.createElement("button");
+            row.className = "w-full flex items-center gap-3 p-2.5 hover:bg-neutral-800 transition text-left";
+            row.innerHTML = `
+                <img src="${getYoutubeThumbnail(song.youtubeId)}" alt="${song.title}" class="w-10 h-10 rounded object-cover flex-shrink-0">
+                <div class="min-w-0 flex-1">
+                    <p class="text-xs font-semibold text-white truncate">${song.title}</p>
+                    <p class="text-[11px] text-neutral-400 truncate">${song.artist} • ${song.category}</p>
+                </div>
+                <i class="fa-solid fa-play text-xs text-neutral-400"></i>
+            `;
+            row.addEventListener("click", () => {
+                const idx = SONGS.findIndex((s) => s.id === song.id);
+                playSongAtIndex(idx);
+                searchDropdown.classList.add("hidden");
+            });
+            searchDropdown.appendChild(row);
+        });
+    }
+
+    // 3. Live YouTube Data API v3 Search (if user saved an API key)
+    const apiKey = localStorage.getItem(YT_API_KEY_STORAGE);
+    if (apiKey && !directYtId) {
+        const loadingEl = document.createElement("div");
+        loadingEl.className = "px-3 py-2.5 text-xs text-neutral-400";
+        loadingEl.textContent = "Searching YouTube...";
+        searchDropdown.appendChild(loadingEl);
+
+        try {
+            const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=5&q=${encodeURIComponent(trimmed)}&key=${encodeURIComponent(apiKey)}`;
+            const res = await fetch(url);
+            const data = await res.json();
+            loadingEl.remove();
+
+            if (data.items && data.items.length > 0) {
+                const ytHeader = document.createElement("div");
+                ytHeader.className = "px-3 py-1.5 text-[10px] uppercase tracking-wider text-red-400 bg-neutral-900/80 font-semibold";
+                ytHeader.textContent = "YouTube Results";
+                searchDropdown.appendChild(ytHeader);
+
+                data.items.forEach((item) => {
+                    const videoId = item.id.videoId;
+                    const title = item.snippet.title;
+                    const channel = item.snippet.channelTitle;
+
+                    const row = document.createElement("button");
+                    row.className = "w-full flex items-center gap-3 p-2.5 hover:bg-neutral-800 transition text-left";
+                    row.innerHTML = `
+                        <img src="${getYoutubeThumbnail(videoId)}" alt="${title}" class="w-12 h-9 rounded object-cover flex-shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-semibold text-white truncate">${title}</p>
+                            <p class="text-[11px] text-neutral-400 truncate">${channel}</p>
+                        </div>
+                        <i class="fa-brands fa-youtube text-red-500 text-sm"></i>
+                    `;
+                    row.addEventListener("click", () => {
+                        playYoutubeTrack(videoId, title, channel);
+                        searchDropdown.classList.add("hidden");
+                    });
+                    searchDropdown.appendChild(row);
+                });
+            }
+        } catch (err) {
+            loadingEl.textContent = "Could not reach YouTube Search API.";
+        }
+    } else if (!directYtId) {
+        // Helpful fallback when no API key is configured
+        const fallback = document.createElement("a");
+        fallback.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(trimmed)}`;
+        fallback.target = "_blank";
+        fallback.rel = "noopener noreferrer";
+        fallback.className = "flex items-center justify-between px-3 py-2.5 text-xs text-neutral-300 hover:bg-neutral-800 border-t border-neutral-800 transition";
+        fallback.innerHTML = `
+            <span>Search "<strong class="text-white">${trimmed}</strong>" on YouTube (or paste a YouTube URL above)</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-neutral-400"></i>
+        `;
+        searchDropdown.appendChild(fallback);
+    }
+}
+
+// ============================================================
+// 8. PROGRESS BAR & TIME FORMATTING
+// ============================================================
+function formatTime(seconds) {
+    if (!seconds || isNaN(seconds)) return "0:00";
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+}
+
+function startProgressTimer() {
+    stopProgressTimer();
+    progressTimer = setInterval(() => {
+        if (!isYtReady || !ytPlayer || typeof ytPlayer.getCurrentTime !== "function") return;
+        const current = ytPlayer.getCurrentTime();
+        const duration = ytPlayer.getDuration();
+        if (duration > 0) {
+            progressBar.value = Math.floor((current / duration) * 100);
+            currentTimeEl.textContent = formatTime(current);
+            totalTimeEl.textContent = formatTime(duration);
+        }
+    }, 500);
+}
+
+function stopProgressTimer() {
+    if (progressTimer) {
+        clearInterval(progressTimer);
+        progressTimer = null;
+    }
+}
+
+// ============================================================
+// 9. EVENT LISTENERS
+// ============================================================
+btnPlayPause.addEventListener("click", togglePlayPause);
+btnNext.addEventListener("click", playNextSong);
+btnPrev.addEventListener("click", playPrevSong);
+document.getElementById("btn-history-back").addEventListener("click", playPrevSong);
+document.getElementById("btn-history-forward").addEventListener("click", playNextSong);
+
+btnShuffle.addEventListener("click", () => {
+    isShuffle = !isShuffle;
+    btnShuffle.classList.toggle("opacity-100", isShuffle);
+    btnShuffle.classList.toggle("opacity-60", !isShuffle);
+    btnShuffle.classList.toggle("ring-1", isShuffle);
+    btnShuffle.classList.toggle("ring-emerald-400", isShuffle);
+    btnShuffle.classList.toggle("rounded-full", isShuffle);
+});
+
+btnRepeat.addEventListener("click", () => {
+    isRepeat = !isRepeat;
+    btnRepeat.classList.toggle("opacity-100", isRepeat);
+    btnRepeat.classList.toggle("opacity-60", !isRepeat);
+    btnRepeat.classList.toggle("ring-1", isRepeat);
+    btnRepeat.classList.toggle("ring-emerald-400", isRepeat);
+    btnRepeat.classList.toggle("rounded-full", isRepeat);
+});
+
+barFavBtn.addEventListener("click", () => {
+    if (!currentCustomTrack && currentSongIndex !== -1) {
+        toggleFavorite(SONGS[currentSongIndex].id);
+    }
+});
+
+progressBar.addEventListener("input", () => {
+    if (!isYtReady || !ytPlayer) return;
+    const duration = ytPlayer.getDuration();
+    if (duration > 0) {
+        const seekToSeconds = (Number(progressBar.value) / 100) * duration;
+        ytPlayer.seekTo(seekToSeconds, true);
+    }
+});
+
+volumeBar.addEventListener("input", () => {
+    const vol = Number(volumeBar.value);
+    if (isYtReady && ytPlayer) {
+        ytPlayer.setVolume(vol);
+        if (vol > 0 && isMuted) {
+            ytPlayer.unMute();
+            isMuted = false;
+        }
+    }
+    volumeIcon.className = vol === 0 ? "fa-solid fa-volume-xmark" : "fa-solid fa-volume-high";
+});
+
+btnMute.addEventListener("click", () => {
+    if (!isYtReady || !ytPlayer) return;
+    isMuted = !isMuted;
+    if (isMuted) {
+        ytPlayer.mute();
+        volumeIcon.className = "fa-solid fa-volume-xmark";
+    } else {
+        ytPlayer.unMute();
+        volumeIcon.className = "fa-solid fa-volume-high";
+    }
+});
+
+document.querySelectorAll(".category-card").forEach((card) => {
+    card.addEventListener("click", () => {
+        setActiveCategory(card.dataset.category);
+    });
+});
+
+document.querySelectorAll(".filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        setActiveCategory(btn.dataset.filter);
+    });
+});
+
+resetFilterBtn.addEventListener("click", () => setActiveCategory("all"));
+
+// Search input + dropdown
+searchInput.addEventListener("input", (e) => {
+    searchQuery = e.target.value;
+    renderSongs();
+
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+        handleSearchDropdown(searchQuery);
+    }, 250);
+});
+
+searchInput.addEventListener("focus", () => {
+    if (searchInput.value.trim()) {
+        handleSearchDropdown(searchInput.value);
+    }
+});
+
+btnClearSearch.addEventListener("click", () => {
+    searchInput.value = "";
+    searchQuery = "";
+    searchDropdown.classList.add("hidden");
+    btnClearSearch.classList.add("hidden");
+    renderSongs();
+});
+
+// Close dropdown when clicking outside
+document.addEventListener("click", (e) => {
+    if (!searchContainer.contains(e.target)) {
+        searchDropdown.classList.add("hidden");
+    }
+});
+
+// Optional YouTube Data API v3 Key setup
+btnYtKey.addEventListener("click", () => {
+    const existing = localStorage.getItem(YT_API_KEY_STORAGE) || "";
+    const entered = prompt(
+        "Optional: Paste a YouTube Data API v3 Key to enable live YouTube search results inside the dropdown (leave blank to clear):",
+        existing
+    );
+    if (entered === null) return;
+    if (entered.trim()) {
+        localStorage.setItem(YT_API_KEY_STORAGE, entered.trim());
+        btnYtKey.classList.add("text-emerald-400");
+    } else {
+        localStorage.removeItem(YT_API_KEY_STORAGE);
+        btnYtKey.classList.remove("text-emerald-400");
+    }
+});
+
+if (localStorage.getItem(YT_API_KEY_STORAGE)) {
+    btnYtKey.classList.add("text-emerald-400");
+}
+
+document.getElementById("nav-home").addEventListener("click", () => {
+    setActiveCategory("all");
+    document.querySelector("main").scrollTo({ top: 0, behavior: "smooth" });
+});
+
+document.getElementById("nav-favorites").addEventListener("click", () => {
+    document.getElementById("favorites-section").scrollIntoView({ behavior: "smooth" });
+});
+
+// ============================================================
+// 10. INITIALIZE PAGE
+// ============================================================
+renderSongs();
+renderFavorites();
