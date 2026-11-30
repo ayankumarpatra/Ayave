@@ -211,6 +211,8 @@ const barFavBtn = document.getElementById("bar-fav-btn");
 
 const btnPlayPause = document.getElementById("btn-play-pause");
 const playPauseIcon = document.getElementById("play-pause-icon");
+const btnRewind10 = document.getElementById("btn-rewind-10");
+const btnForward10 = document.getElementById("btn-forward-10");
 const btnPrev = document.getElementById("btn-prev");
 const btnNext = document.getElementById("btn-next");
 const btnShuffle = document.getElementById("btn-shuffle");
@@ -487,6 +489,18 @@ function playPrevSong() {
     playSongAtIndex(prevIndex);
 }
 
+/** Seek forward or backward by `deltaSeconds` within the current track. */
+function seekBySeconds(deltaSeconds) {
+    if (!isYtReady || !ytPlayer || typeof ytPlayer.getCurrentTime !== "function") return;
+    const duration = ytPlayer.getDuration();
+    if (!duration || duration <= 0) return;
+
+    const targetTime = Math.min(Math.max(0, ytPlayer.getCurrentTime() + deltaSeconds), duration);
+    ytPlayer.seekTo(targetTime, true);
+    progressBar.value = Math.floor((targetTime / duration) * 100);
+    currentTimeEl.textContent = formatTime(targetTime);
+}
+
 function toggleFavorite(songId) {
     if (favoriteIds.has(songId)) {
         favoriteIds.delete(songId);
@@ -680,6 +694,8 @@ function stopProgressTimer() {
 // 9. EVENT LISTENERS
 // ============================================================
 btnPlayPause.addEventListener("click", togglePlayPause);
+btnRewind10.addEventListener("click", () => seekBySeconds(-10));
+btnForward10.addEventListener("click", () => seekBySeconds(10));
 btnNext.addEventListener("click", playNextSong);
 btnPrev.addEventListener("click", playPrevSong);
 

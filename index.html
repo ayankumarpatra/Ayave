@@ -207,17 +207,25 @@
 
         <!-- Bottom-Center: Playback Controls + Progress Bar -->
         <div class="flex flex-col items-center gap-1.5 w-1/3 max-w-xl">
-            <div class="flex items-center gap-4 sm:gap-5">
+            <div class="flex items-center gap-3 sm:gap-4">
                 <button id="btn-shuffle" class="opacity-60 hover:opacity-100 transition" title="Shuffle">
                     <img src="./assets/player_icon1.png" alt="Shuffle" class="w-4 h-4">
                 </button>
-                <button id="btn-prev" class="opacity-80 hover:opacity-100 transition" title="Previous">
+                <button id="btn-prev" class="opacity-80 hover:opacity-100 transition" title="Previous Song">
                     <img src="./assets/player_icon2.png" alt="Previous" class="w-4 h-4">
+                </button>
+                <button id="btn-rewind-10" class="text-neutral-300 hover:text-white transition text-xs font-semibold flex items-center gap-0.5 px-1" title="Back 10 seconds">
+                    <i class="fa-solid fa-rotate-left text-sm"></i>
+                    <span class="text-[10px]">10</span>
                 </button>
                 <button id="btn-play-pause" class="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition" title="Play / Pause">
                     <i id="play-pause-icon" class="fa-solid fa-play text-sm ml-0.5"></i>
                 </button>
-                <button id="btn-next" class="opacity-80 hover:opacity-100 transition" title="Next">
+                <button id="btn-forward-10" class="text-neutral-300 hover:text-white transition text-xs font-semibold flex items-center gap-0.5 px-1" title="Forward 10 seconds">
+                    <span class="text-[10px]">10</span>
+                    <i class="fa-solid fa-rotate-right text-sm"></i>
+                </button>
+                <button id="btn-next" class="opacity-80 hover:opacity-100 transition" title="Next Song">
                     <img src="./assets/player_icon4.png" alt="Next" class="w-4 h-4">
                 </button>
                 <button id="btn-repeat" class="opacity-60 hover:opacity-100 transition" title="Repeat">
