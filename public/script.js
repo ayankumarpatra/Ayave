@@ -4,43 +4,20 @@
 // Every song's thumbnail is fetched automatically from YouTube:
 // https://img.youtube.com/vi/<youtubeId>/hqdefault.jpg
 const SONGS = [
-    // --- Top BENGALI SONGS ---
+    // last unique id is 14
+    // --- Top ENGLISH SONGS ---
     {
         id: 1,
-        title: "Naam Na Jana Pakhi",
-        artist: "Arijit Singh, Shreya Ghoshal",
-        category: "bengali",
-        youtubeId: "JiV8MLQjJsw",
+        title: "Let Me Down Slowly",
+        artist: "Alec Benjamin",
+        category: "english",
+        youtubeId: "50VNCymT-Cs",
         isFavorite: false
-    },
-    {
-        id: 2,
-        title: "O Mon Re",
-        artist: " TanveerEvan,PiranKhan,Yash,Madhumita ",
-        category: "bengali",
-        youtubeId: "QXSgZxUyEos",
-        isFavorite: false
-    },
-    {
-        id: 3,
-        title: "Amar Bhindesi Tara",
-        artist: "Somlata Acharyya Chowdhury & Upal Sengupta",
-        category: "bengali",
-        youtubeId: "tNTbs9bk_1I",
-        isFavorite: true
-    },
+    }, 
 
     // --- Top HINDI SONGS ---
     {
-        id: 4,
-        title: "Choo Lo",
-        artist: "The Local Train",
-        category: "hindi",
-        youtubeId: "sFMRqxCexDk",
-        isFavorite: true
-    },
-    {
-        id: 5,
+        id: 2,
         title: "Tumse Mohabbat Hai",
         artist: "Smriti Thakur , JalRaj",
         category: "hindi",
@@ -48,15 +25,52 @@ const SONGS = [
         isFavorite: false
     },
     {
-        id: 6,
+        id: 3,
         title: "I Met Her Again",
         artist: "Maan Panu",
         category: "hindi",
         youtubeId: "Glhmg77LfAo",
         isFavorite: false
     },
+    // --- Top BENGALI SONGS ---
+    {
+        id: 9,
+        title: "Naam Na Jana Pakhi",
+        artist: "Arijit Singh, Shreya Ghoshal",
+        category: "bengali",
+        youtubeId: "JiV8MLQjJsw",
+        isFavorite: false
+    },
+    {
+        id: 5,
+        title: "O Mon Re",
+        artist: " TanveerEvan,PiranKhan,Yash,Madhumita ",
+        category: "bengali",
+        youtubeId: "QXSgZxUyEos",
+        isFavorite: false
+    },
+    {
+        id: 6,
+        title: "Amar Bhindesi Tara",
+        artist: "Somlata Acharyya Chowdhury & Upal Sengupta",
+        category: "bengali",
+        youtubeId: "tNTbs9bk_1I",
+        isFavorite: true
+    },
 
-    // --- Top ENGLISH SONGS ---
+
+
+    // Other Songs , not on top 
+
+        {
+        id: 4,
+        title: "Choo Lo",
+        artist: "The Local Train",
+        category: "hindi",
+        youtubeId: "sFMRqxCexDk",
+        isFavorite: true
+    },
+
     {
         id: 7,
         title: "Unstoppable ",
@@ -73,16 +87,6 @@ const SONGS = [
         youtubeId: "Oextk-If8HQ",
         isFavorite: true
     },
-    {
-        id: 9,
-        title: "Let Me Down Slowly",
-        artist: "Alec Benjamin",
-        category: "english",
-        youtubeId: "50VNCymT-Cs",
-        isFavorite: false
-    }, 
-
-    // Other Songs , not on top 
 
     {
         id: 10,
@@ -190,7 +194,11 @@ const songsSectionTitle = document.getElementById("songs-section-title");
 const songsCountLabel = document.getElementById("songs-count-label");
 const resetFilterBtn = document.getElementById("reset-filter-btn");
 
+const mainScroll = document.getElementById("main-scroll");
+const topHeader = document.getElementById("top-header");
+const mobileBrand = document.getElementById("mobile-brand");
 const searchContainer = document.getElementById("search-container");
+const btnSearchIcon = document.getElementById("btn-search-icon");
 const searchInput = document.getElementById("search-input");
 const searchDropdown = document.getElementById("search-dropdown");
 const btnClearSearch = document.getElementById("btn-clear-search");
@@ -674,8 +682,56 @@ function stopProgressTimer() {
 btnPlayPause.addEventListener("click", togglePlayPause);
 btnNext.addEventListener("click", playNextSong);
 btnPrev.addEventListener("click", playPrevSong);
-document.getElementById("btn-history-back").addEventListener("click", playPrevSong);
-document.getElementById("btn-history-forward").addEventListener("click", playNextSong);
+
+// Collapse full-width search bar into a compact left search icon on scroll
+let isSearchExpanded = false;
+
+function updateHeaderOnScroll() {
+    const scrolled = mainScroll.scrollTop > 24;
+    const keepExpanded = !scrolled || isSearchExpanded || searchInput.value.trim().length > 0;
+
+    if (keepExpanded) {
+        topHeader.classList.add("bg-[#121212]/90", "backdrop-blur-md");
+        topHeader.classList.remove("bg-transparent", "backdrop-blur-none");
+        searchContainer.classList.add("w-full");
+        searchContainer.classList.remove("w-10");
+        searchInput.classList.remove("w-10", "pr-0", "cursor-pointer", "placeholder-transparent", "bg-black/70", "border", "border-white/10");
+        searchInput.classList.add("w-full", "pr-20", "bg-neutral-800/90");
+        btnYtKey.classList.remove("hidden");
+        if (mobileBrand) mobileBrand.classList.remove("hidden");
+    } else {
+        topHeader.classList.remove("bg-[#121212]/90", "backdrop-blur-md");
+        topHeader.classList.add("bg-transparent", "backdrop-blur-none");
+        searchContainer.classList.remove("w-full");
+        searchContainer.classList.add("w-10");
+        searchInput.classList.add("w-10", "pr-0", "cursor-pointer", "placeholder-transparent", "bg-black/70", "border", "border-white/10");
+        searchInput.classList.remove("w-full", "pr-20", "bg-neutral-800/90");
+        btnYtKey.classList.add("hidden");
+        if (mobileBrand) mobileBrand.classList.add("hidden");
+    }
+}
+
+mainScroll.addEventListener("scroll", updateHeaderOnScroll);
+
+btnSearchIcon.addEventListener("click", () => {
+    isSearchExpanded = true;
+    updateHeaderOnScroll();
+    searchInput.focus();
+});
+
+searchInput.addEventListener("focus", () => {
+    isSearchExpanded = true;
+    updateHeaderOnScroll();
+});
+
+searchInput.addEventListener("blur", () => {
+    setTimeout(() => {
+        if (!searchContainer.contains(document.activeElement) && !searchInput.value.trim()) {
+            isSearchExpanded = false;
+            updateHeaderOnScroll();
+        }
+    }, 150);
+});
 
 btnShuffle.addEventListener("click", () => {
     isShuffle = !isShuffle;
