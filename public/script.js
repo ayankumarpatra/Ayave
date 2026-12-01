@@ -4,7 +4,7 @@
 // Every song's thumbnail is fetched automatically from YouTube:
 // https://img.youtube.com/vi/<youtubeId>/hqdefault.jpg
 const SONGS = [
-    // last unique id is 14
+    // last unique id is 15
     // --- Top ENGLISH SONGS ---
     {
         id: 1,
@@ -32,6 +32,22 @@ const SONGS = [
         youtubeId: "Glhmg77LfAo",
         isFavorite: false
     },
+    {
+        id: 14 ,
+        title: "Finding Her (Female Version)",
+        artist: "Tanishka Bahl | Kushagra | Bharath | Saaheal",
+        category: "hindi",
+        youtubeId: "6VKrB1PYsS8",
+        isFavorite: false
+    },
+    {
+        id: 8,
+        title: "Somewhere Only We Know",
+        artist: "Keane ",
+        category: "english",
+        youtubeId: "Oextk-If8HQ",
+        isFavorite: true
+    },
     // --- Top BENGALI SONGS ---
     {
         id: 9,
@@ -55,7 +71,7 @@ const SONGS = [
         artist: "Somlata Acharyya Chowdhury & Upal Sengupta",
         category: "bengali",
         youtubeId: "tNTbs9bk_1I",
-        isFavorite: true
+        isFavorite: false
     },
 
 
@@ -68,7 +84,7 @@ const SONGS = [
         artist: "The Local Train",
         category: "hindi",
         youtubeId: "sFMRqxCexDk",
-        isFavorite: true
+        isFavorite: false
     },
 
     {
@@ -77,14 +93,6 @@ const SONGS = [
         artist: "Sia",
         category: "english",
         youtubeId: "YaEG2aWJnZ8",
-        isFavorite: true
-    },
-    {
-        id: 8,
-        title: "Somewhere Only We Know",
-        artist: "Keane ",
-        category: "english",
-        youtubeId: "Oextk-If8HQ",
         isFavorite: true
     },
 
@@ -102,7 +110,7 @@ const SONGS = [
         artist: "Dhvani Bhanushali",
         category: "hindi",
         youtubeId: "BBAyRBTfsOU",
-        isFavorite: true
+        isFavorite: false
     },
     {
         id: 12,
@@ -312,6 +320,10 @@ function createSongCard(song) {
     `;
 
     card.addEventListener("click", () => {
+        if (isCurrent) {
+            togglePlayPause();
+            return;
+        }
         const index = SONGS.findIndex((s) => s.id === song.id);
         playSongAtIndex(index);
     });
