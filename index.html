@@ -67,9 +67,10 @@
                 <!-- Quick Filter Pills -->
                 <div class="flex flex-wrap gap-2 mb-4">
                     <button data-filter="all" class="filter-btn bg-white text-black text-xs font-semibold px-3 py-1.5 rounded-full transition">All</button>
-                    <button data-filter="bengali" class="filter-btn bg-neutral-800 text-neutral-200 hover:bg-neutral-700 text-xs font-semibold px-3 py-1.5 rounded-full transition">Bengali</button>
-                    <button data-filter="hindi" class="filter-btn bg-neutral-800 text-neutral-200 hover:bg-neutral-700 text-xs font-semibold px-3 py-1.5 rounded-full transition">Hindi</button>
                     <button data-filter="english" class="filter-btn bg-neutral-800 text-neutral-200 hover:bg-neutral-700 text-xs font-semibold px-3 py-1.5 rounded-full transition">English</button>
+                    <button data-filter="hindi" class="filter-btn bg-neutral-800 text-neutral-200 hover:bg-neutral-700 text-xs font-semibold px-3 py-1.5 rounded-full transition">Hindi</button>
+                    <button data-filter="bengali" class="filter-btn bg-neutral-800 text-neutral-200 hover:bg-neutral-700 text-xs font-semibold px-3 py-1.5 rounded-full transition">Bengali</button>
+                    <button data-filter="others" class="filter-btn bg-neutral-800 text-neutral-200 hover:bg-neutral-700 text-xs font-semibold px-3 py-1.5 rounded-full transition">Others</button>
                 </div>
 
                 <!-- Sidebar Favorites List -->
@@ -118,21 +119,21 @@
                 </div>
             </header>
 
-            <!-- SECTION 1: TOP 3 CATEGORY CARDS (Bengali, Hindi, English with custom generated backgrounds) -->
+            <!-- SECTION 1: TOP 4 CATEGORY CARDS (English, Hindi, Bengali, Others) -->
             <section class="mb-8">
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="text-xl md:text-2xl font-bold tracking-tight">Browse by Language</h2>
                     <button id="reset-filter-btn" class="text-xs font-semibold text-neutral-400 hover:text-white transition hidden">Show All</button>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <!-- Bengali Songs Card -->
-                    <div data-category="bengali" class="category-card group relative h-36 overflow-hidden rounded-xl cursor-pointer hover:scale-[1.02] transition duration-200 shadow-lg border border-white/10">
-                        <img src="./assets/bengali_bg.jpg" alt="বাংলা — Bengali Songs" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <!-- English Songs Card -->
+                    <div data-category="english" class="category-card group relative h-36 overflow-hidden rounded-xl cursor-pointer hover:scale-[1.02] transition duration-200 shadow-lg border border-white/10">
+                        <img src="./assets/english_bg.jpg" alt="English Songs" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
                         <div class="relative z-10 h-full p-4 flex flex-col justify-end">
-                            <h3 class="text-lg font-extrabold leading-tight">Bengali Songs</h3>
-                            <p class="text-xs text-neutral-200/90">বাংলা গান • Soulful melodies</p>
+                            <h3 class="text-lg font-extrabold leading-tight">English Songs</h3>
+                            <p class="text-xs text-neutral-200/90">Pop, chill &amp; indie</p>
                         </div>
                     </div>
 
@@ -146,13 +147,23 @@
                         </div>
                     </div>
 
-                    <!-- English Songs Card -->
-                    <div data-category="english" class="category-card group relative h-36 overflow-hidden rounded-xl cursor-pointer hover:scale-[1.02] transition duration-200 shadow-lg border border-white/10">
-                        <img src="./assets/english_bg.jpg" alt="English Songs" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    <!-- Bengali Songs Card -->
+                    <div data-category="bengali" class="category-card group relative h-36 overflow-hidden rounded-xl cursor-pointer hover:scale-[1.02] transition duration-200 shadow-lg border border-white/10">
+                        <img src="./assets/bengali_bg.jpg" alt="বাংলা — Bengali Songs" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
                         <div class="relative z-10 h-full p-4 flex flex-col justify-end">
-                            <h3 class="text-lg font-extrabold leading-tight">English Songs</h3>
-                            <p class="text-xs text-neutral-200/90">Pop, chill &amp; indie</p>
+                            <h3 class="text-lg font-extrabold leading-tight">Bengali Songs</h3>
+                            <p class="text-xs text-neutral-200/90">বাংলা গান • Soulful melodies</p>
+                        </div>
+                    </div>
+
+                    <!-- Others Card -->
+                    <div data-category="others" class="category-card group relative h-36 overflow-hidden rounded-xl cursor-pointer hover:scale-[1.02] transition duration-200 shadow-lg border border-white/10">
+                        <img src="./assets/others_bg.jpg" alt="Others" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
+                        <div class="relative z-10 h-full p-4 flex flex-col justify-end">
+                            <h3 class="text-lg font-extrabold leading-tight">Others</h3>
+                            <p class="text-xs text-neutral-200/90">Japanese &amp; global tracks</p>
                         </div>
                     </div>
                 </div>

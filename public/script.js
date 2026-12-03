@@ -136,6 +136,15 @@ const SONGS = [
         youtubeId: "hjaAeQ2k7FM",
         isFavorite: false
     },
+    // --- OTHERS (Japanese) ---
+    {
+        id: 15,
+        title: "Shizume",
+        artist: "RADWIMPS feat. Toaka",
+        category: "others",
+        youtubeId: "Xs0Lxif1u9E",
+        isFavorite: false
+    },
 
 ];
 
@@ -353,9 +362,10 @@ function renderSongs() {
 
     const categoryTitles = {
         all: "All Songs",
-        bengali: "Bengali Songs",
+        english: "English Songs",
         hindi: "Hindi Songs",
-        english: "English Songs"
+        bengali: "Bengali Songs",
+        others: "Others"
     };
     songsSectionTitle.textContent = categoryTitles[activeCategory] || "All Songs";
     songsCountLabel.textContent = `${filteredSongs.length} ${filteredSongs.length === 1 ? "song" : "songs"}`;
