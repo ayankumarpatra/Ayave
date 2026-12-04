@@ -254,6 +254,7 @@ const btnClearSearch = document.getElementById("btn-clear-search");
 const btnYtKey = document.getElementById("btn-yt-key");
 
 const barCover = document.getElementById("bar-cover");
+const playerBgBlur = document.getElementById("player-bg-blur");
 const barTitle = document.getElementById("bar-title");
 const barArtist = document.getElementById("bar-artist");
 const barFavBtn = document.getElementById("bar-fav-btn");
@@ -456,6 +457,12 @@ function updateNowPlayingUI(song) {
     barArtist.textContent = song.artist;
     // Hide placeholder image so the compact YouTube mini-player is visible at bottom-left
     barCover.classList.add("hidden");
+
+    if (playerBgBlur && song.youtubeId) {
+        playerBgBlur.src = getYoutubeThumbnail(song.youtubeId);
+        playerBgBlur.classList.remove("opacity-0");
+        playerBgBlur.classList.add("opacity-60");
+    }
 
     if (song.id) {
         updateBarFavoriteIcon(song.id);
