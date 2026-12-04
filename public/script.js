@@ -4,7 +4,7 @@
 // Every song's thumbnail is fetched automatically from YouTube:
 // https://img.youtube.com/vi/<youtubeId>/hqdefault.jpg
 const SONGS = [
-    // last unique id is 15
+    // last unique id is 19
     // --- Top ENGLISH SONGS ---
     {
         id: 1,
@@ -33,11 +33,35 @@ const SONGS = [
         isFavorite: false
     },
     {
-        id: 14 ,
-        title: "Finding Her (Female Version)",
-        artist: "Tanishka Bahl | Kushagra | Bharath | Saaheal",
+        id: 16,
+        title: "Zara Zara x Let Me Down Slowly MASHUP",
+        artist: "JalRaj",
         category: "hindi",
-        youtubeId: "6VKrB1PYsS8",
+        youtubeId: "u9BQhXf4yQc",
+        isFavorite: false
+    },
+    {
+        id: 17,
+        title: "The Last Letter",
+        artist: "Maan Panu",
+        category: "hindi",
+        youtubeId: "kz0kbFmB7FU",
+        isFavorite: false
+    },
+    {
+        id: 18,
+        title: "Parwaaz",
+        artist: "Farak",
+        category: "hindi",
+        youtubeId: "BfM86k78AO0",
+        isFavorite: false
+    },
+    {
+        id: 19,
+        title: "Taare",
+        artist: "Farak (feat. Saswat Balan)",
+        category: "hindi",
+        youtubeId: "U0EI7XFkkV4",
         isFavorite: false
     },
     {
@@ -47,6 +71,14 @@ const SONGS = [
         category: "english",
         youtubeId: "Oextk-If8HQ",
         isFavorite: true
+    },
+    {
+        id: 14 ,
+        title: "Finding Her (Female Version)",
+        artist: "Tanishka Bahl | Kushagra | Bharath | Saaheal",
+        category: "hindi",
+        youtubeId: "6VKrB1PYsS8",
+        isFavorite: false
     },
     // --- Top BENGALI SONGS ---
     {
