@@ -198,7 +198,28 @@ function extractYoutubeId(text) {
 // 2. APP STATE
 // ============================================================
 const FAVORITES_STORAGE_KEY = "ayave_favorites";
+const ADDED_SONGS_STORAGE_KEY = "ayave_added_songs";
 const YT_API_KEY_STORAGE = "ayave_yt_api_key";
+const CSE_CX_STORAGE = "ayave_cse_cx";
+
+function loadAddedSongs() {
+    const saved = localStorage.getItem(ADDED_SONGS_STORAGE_KEY);
+    if (!saved) return;
+    try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+            parsed.forEach((song) => {
+                if (song && song.youtubeId && !SONGS.some((s) => s.youtubeId === song.youtubeId)) {
+                    SONGS.push(song);
+                }
+            });
+        }
+    } catch (err) {
+        console.warn("Could not parse saved added songs:", err);
+    }
+}
+
+loadAddedSongs();
 
 let activeCategory = "all"; // "all" | "bengali" | "hindi" | "english"
 let searchQuery = "";
@@ -591,8 +612,169 @@ function setActiveCategory(category) {
 }
 
 // ============================================================
-// 7. YOUTUBE SEARCH BAR + DROPDOWN
+// 7. YOUTUBE / GOOGLE SEARCH BAR + DROPDOWN CARDS
 // ============================================================
+function mapYoutubeLanguageToCategory(langCode, title = "") {
+    const code = (langCode || "").toLowerCase();
+    if (code.startsWith("en")) return "english";
+    if (code.startsWith("hi")) return "hindi";
+    if (code.startsWith("bn")) return "bengali";
+
+    if (/[\u0980-\u09FF]/.test(title)) return "bengali";
+    if (/[\u0900-\u097F]/.test(title)) return "hindi";
+    return "others";
+}
+
+async function fetchYoutubeOembed(videoId) {
+    try {
+        const target = `https://www.youtube.com/watch?v=${videoId}`;
+        const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(target)}&format=json`);
+        if (!res.ok) return null;
+        return await res.json();
+    } catch {
+        return null;
+    }
+}
+
+function addSongToCatalog({ title, artist, category, youtubeId }) {
+    const existingIdx = SONGS.findIndex((s) => s.youtubeId === youtubeId);
+    if (existingIdx !== -1) {
+        return { added: false, song: SONGS[existingIdx] };
+    }
+
+    const maxId = SONGS.reduce((max, s) => Math.max(max, Number(s.id) || 0), 0);
+    const newSong = {
+        id: maxId + 1,
+        title: title || `YouTube Track (${youtubeId})`,
+        artist: artist || "YouTube",
+        category: category || "others",
+        youtubeId,
+        isFavorite: false
+    };
+
+    SONGS.push(newSong);
+
+    const savedAdded = JSON.parse(localStorage.getItem(ADDED_SONGS_STORAGE_KEY) || "[]");
+    savedAdded.push(newSong);
+    localStorage.setItem(ADDED_SONGS_STORAGE_KEY, JSON.stringify(savedAdded));
+
+    renderSongs();
+    return { added: true, song: newSong };
+}
+
+function createSearchResultCard({ youtubeId, title, artist, category }) {
+    const alreadyInLibrary = SONGS.some((s) => s.youtubeId === youtubeId);
+
+    const card = document.createElement("div");
+    card.className = "bg-[#181818] hover:bg-[#242424] border border-neutral-800 rounded-xl p-2.5 flex flex-col justify-between gap-2 transition";
+    card.innerHTML = `
+        <div>
+            <div class="relative mb-2 overflow-hidden rounded-lg aspect-video bg-neutral-900">
+                <img src="${getYoutubeThumbnail(youtubeId)}" alt="${title}" class="w-full h-full object-cover">
+                <span class="absolute top-1.5 left-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-black/75 text-neutral-200">${category}</span>
+            </div>
+            <h4 class="text-xs font-semibold text-white truncate" title="${title}">${title}</h4>
+            <p class="text-[11px] text-neutral-400 truncate mt-0.5" title="${artist}">${artist}</p>
+        </div>
+        <div class="flex items-center gap-1.5 pt-1">
+            <button type="button" class="search-add-btn flex-1 text-[11px] font-semibold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1 ${
+                alreadyInLibrary
+                    ? "bg-neutral-800 text-emerald-400 cursor-default"
+                    : "bg-neutral-800 hover:bg-neutral-700 text-white"
+            }" ${alreadyInLibrary ? "disabled" : ""}>
+                <i class="fa-solid ${alreadyInLibrary ? "fa-check" : "fa-plus"} text-[10px]"></i>
+                <span>${alreadyInLibrary ? "Added" : "Add"}</span>
+            </button>
+            <button type="button" class="search-play-btn flex-1 bg-emerald-500 hover:bg-emerald-400 text-black text-[11px] font-semibold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1">
+                <i class="fa-solid fa-play text-[10px]"></i>
+                <span>Play</span>
+            </button>
+        </div>
+    `;
+
+    const addBtn = card.querySelector(".search-add-btn");
+    const playBtn = card.querySelector(".search-play-btn");
+
+    addBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const { added } = addSongToCatalog({ title, artist, category, youtubeId });
+        if (added) {
+            addBtn.disabled = true;
+            addBtn.className = "search-add-btn flex-1 text-[11px] font-semibold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1 bg-neutral-800 text-emerald-400 cursor-default";
+            addBtn.innerHTML = `<i class="fa-solid fa-check text-[10px]"></i><span>Added</span>`;
+        }
+    });
+
+    playBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const existingIdx = SONGS.findIndex((s) => s.youtubeId === youtubeId);
+        if (existingIdx !== -1) {
+            playSongAtIndex(existingIdx);
+        } else {
+            playYoutubeTrack(youtubeId, title, artist);
+        }
+        searchDropdown.classList.add("hidden");
+    });
+
+    return card;
+}
+
+async function fetchYoutubeSearchResults(query, apiKey) {
+    const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=5&q=${encodeURIComponent(query)}&key=${encodeURIComponent(apiKey)}`;
+    const searchRes = await fetch(searchUrl);
+    const searchData = await searchRes.json();
+
+    if (!searchData.items || searchData.items.length === 0) return [];
+
+    const videoIds = searchData.items.map((item) => item.id.videoId).filter(Boolean);
+    const langMap = {};
+
+    if (videoIds.length > 0) {
+        try {
+            const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(videoIds.join(","))}&key=${encodeURIComponent(apiKey)}`;
+            const detailsRes = await fetch(detailsUrl);
+            const detailsData = await detailsRes.json();
+            (detailsData.items || []).forEach((v) => {
+                langMap[v.id] = v.snippet?.defaultAudioLanguage || v.snippet?.defaultLanguage || "";
+            });
+        } catch {
+            // Fall back to script/others detection if details call fails
+        }
+    }
+
+    return searchData.items.slice(0, 5).map((item) => {
+        const videoId = item.id.videoId;
+        const title = item.snippet.title;
+        const artist = item.snippet.channelTitle;
+        const category = mapYoutubeLanguageToCategory(langMap[videoId], title);
+        return { youtubeId: videoId, title, artist, category };
+    });
+}
+
+async function fetchGoogleCseResults(query, apiKey, cx) {
+    const url = `https://www.googleapis.com/customsearch/v1?key=${encodeURIComponent(apiKey)}&cx=${encodeURIComponent(cx)}&q=${encodeURIComponent(`site:youtube.com/watch ${query}`)}&num=5`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (!data.items || data.items.length === 0) return [];
+
+    const results = [];
+    for (const item of data.items) {
+        const videoId = extractYoutubeId(item.link || "");
+        if (!videoId) continue;
+        const oembed = await fetchYoutubeOembed(videoId);
+        const title = oembed?.title || item.title.replace(/\s*-\s*YouTube$/i, "");
+        const artist = oembed?.author_name || "YouTube";
+        const category = mapYoutubeLanguageToCategory("", title);
+        results.push({ youtubeId: videoId, title, artist, category });
+        if (results.length === 5) break;
+    }
+    return results;
+}
+
+function getYoutubeApiKey() {
+    return localStorage.getItem(YT_API_KEY_STORAGE) || window.__AYAVE_ENV__?.YOUTUBE_API_KEY || "";
+}
+
 async function handleSearchDropdown(query) {
     const trimmed = query.trim();
     if (!trimmed) {
@@ -605,34 +787,49 @@ async function handleSearchDropdown(query) {
     searchDropdown.classList.remove("hidden");
     searchDropdown.innerHTML = "";
 
+    const apiKey = getYoutubeApiKey();
+    const cseCx = localStorage.getItem(CSE_CX_STORAGE);
+
     // 1. Check if the user pasted a YouTube URL or Video ID
     const directYtId = extractYoutubeId(trimmed);
     if (directYtId) {
-        const item = document.createElement("button");
-        item.className = "w-full flex items-center gap-3 p-3 hover:bg-neutral-800 transition text-left border-b border-neutral-800";
-        item.innerHTML = `
-            <img src="${getYoutubeThumbnail(directYtId)}" alt="YouTube Video" class="w-12 h-9 rounded object-cover flex-shrink-0">
-            <div class="min-w-0 flex-1">
-                <p class="text-xs font-semibold text-emerald-400 truncate">Play YouTube Video (${directYtId})</p>
-                <p class="text-[11px] text-neutral-400 truncate">Click to stream immediately</p>
-            </div>
-            <i class="fa-solid fa-play text-xs text-emerald-400"></i>
-        `;
-        item.addEventListener("click", () => {
-            playYoutubeTrack(directYtId, `YouTube Track (${directYtId})`, "YouTube Stream");
-            searchDropdown.classList.add("hidden");
-        });
-        searchDropdown.appendChild(item);
+        const header = document.createElement("div");
+        header.className = "px-3 py-1.5 text-[10px] uppercase tracking-wider text-emerald-400 bg-neutral-900/80 font-semibold";
+        header.textContent = "Direct YouTube Link";
+        searchDropdown.appendChild(header);
+
+        const grid = document.createElement("div");
+        grid.className = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 p-3";
+        searchDropdown.appendChild(grid);
+
+        const oembed = await fetchYoutubeOembed(directYtId);
+        let langCode = "";
+        if (apiKey) {
+            try {
+                const detailsRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(directYtId)}&key=${encodeURIComponent(apiKey)}`);
+                const detailsData = await detailsRes.json();
+                const snippet = detailsData.items?.[0]?.snippet;
+                langCode = snippet?.defaultAudioLanguage || snippet?.defaultLanguage || "";
+            } catch {
+                // Ignore language lookup failure
+            }
+        }
+
+        const title = oembed?.title || `YouTube Track (${directYtId})`;
+        const artist = oembed?.author_name || "YouTube Stream";
+        const category = mapYoutubeLanguageToCategory(langCode, title);
+        grid.appendChild(createSearchResultCard({ youtubeId: directYtId, title, artist, category }));
+        return;
     }
 
-    // 2. Local catalog matches
+    // 2. Local catalog matches (top 5 cards)
     const lower = trimmed.toLowerCase();
     const localMatches = SONGS.filter(
         (s) =>
             s.title.toLowerCase().includes(lower) ||
             s.artist.toLowerCase().includes(lower) ||
             s.category.toLowerCase().includes(lower)
-    );
+    ).slice(0, 5);
 
     if (localMatches.length > 0) {
         const header = document.createElement("div");
@@ -640,83 +837,60 @@ async function handleSearchDropdown(query) {
         header.textContent = "In Your Library";
         searchDropdown.appendChild(header);
 
+        const localGrid = document.createElement("div");
+        localGrid.className = "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 p-3";
         localMatches.forEach((song) => {
-            const row = document.createElement("button");
-            row.className = "w-full flex items-center gap-3 p-2.5 hover:bg-neutral-800 transition text-left";
-            row.innerHTML = `
-                <img src="${getYoutubeThumbnail(song.youtubeId)}" alt="${song.title}" class="w-10 h-10 rounded object-cover flex-shrink-0">
-                <div class="min-w-0 flex-1">
-                    <p class="text-xs font-semibold text-white truncate">${song.title}</p>
-                    <p class="text-[11px] text-neutral-400 truncate">${song.artist} • ${song.category}</p>
-                </div>
-                <i class="fa-solid fa-play text-xs text-neutral-400"></i>
-            `;
-            row.addEventListener("click", () => {
-                const idx = SONGS.findIndex((s) => s.id === song.id);
-                playSongAtIndex(idx);
-                searchDropdown.classList.add("hidden");
-            });
-            searchDropdown.appendChild(row);
+            localGrid.appendChild(createSearchResultCard(song));
         });
+        searchDropdown.appendChild(localGrid);
     }
 
-    // 3. Live YouTube Data API v3 Search (if user saved an API key)
-    const apiKey = localStorage.getItem(YT_API_KEY_STORAGE);
-    if (apiKey && !directYtId) {
+    // 3. Live Google / YouTube Search (top 5 cards)
+    if (apiKey) {
         const loadingEl = document.createElement("div");
         loadingEl.className = "px-3 py-2.5 text-xs text-neutral-400";
-        loadingEl.textContent = "Searching YouTube...";
+        loadingEl.textContent = cseCx ? "Searching via Google Search API..." : "Searching YouTube...";
         searchDropdown.appendChild(loadingEl);
 
         try {
-            const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=5&q=${encodeURIComponent(trimmed)}&key=${encodeURIComponent(apiKey)}`;
-            const res = await fetch(url);
-            const data = await res.json();
+            const results = cseCx
+                ? await fetchGoogleCseResults(trimmed, apiKey, cseCx)
+                : await fetchYoutubeSearchResults(trimmed, apiKey);
             loadingEl.remove();
 
-            if (data.items && data.items.length > 0) {
+            if (results.length > 0) {
                 const ytHeader = document.createElement("div");
                 ytHeader.className = "px-3 py-1.5 text-[10px] uppercase tracking-wider text-red-400 bg-neutral-900/80 font-semibold";
-                ytHeader.textContent = "YouTube Results";
+                ytHeader.textContent = cseCx ? "Google Search Results (Top 5)" : "YouTube Results (Top 5)";
                 searchDropdown.appendChild(ytHeader);
 
-                data.items.forEach((item) => {
-                    const videoId = item.id.videoId;
-                    const title = item.snippet.title;
-                    const channel = item.snippet.channelTitle;
-
-                    const row = document.createElement("button");
-                    row.className = "w-full flex items-center gap-3 p-2.5 hover:bg-neutral-800 transition text-left";
-                    row.innerHTML = `
-                        <img src="${getYoutubeThumbnail(videoId)}" alt="${title}" class="w-12 h-9 rounded object-cover flex-shrink-0">
-                        <div class="min-w-0 flex-1">
-                            <p class="text-xs font-semibold text-white truncate">${title}</p>
-                            <p class="text-[11px] text-neutral-400 truncate">${channel}</p>
-                        </div>
-                        <i class="fa-brands fa-youtube text-red-500 text-sm"></i>
-                    `;
-                    row.addEventListener("click", () => {
-                        playYoutubeTrack(videoId, title, channel);
-                        searchDropdown.classList.add("hidden");
-                    });
-                    searchDropdown.appendChild(row);
+                const grid = document.createElement("div");
+                grid.className = "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 p-3";
+                results.forEach((track) => {
+                    grid.appendChild(createSearchResultCard(track));
                 });
+                searchDropdown.appendChild(grid);
+            } else if (localMatches.length === 0) {
+                const emptyEl = document.createElement("div");
+                emptyEl.className = "px-3 py-3 text-xs text-neutral-400";
+                emptyEl.textContent = "No matching YouTube songs found.";
+                searchDropdown.appendChild(emptyEl);
             }
         } catch (err) {
-            loadingEl.textContent = "Could not reach YouTube Search API.";
+            loadingEl.textContent = "Could not reach Google / YouTube Search API.";
         }
-    } else if (!directYtId) {
-        // Helpful fallback when no API key is configured
-        const fallback = document.createElement("a");
-        fallback.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(trimmed)}`;
-        fallback.target = "_blank";
-        fallback.rel = "noopener noreferrer";
-        fallback.className = "flex items-center justify-between px-3 py-2.5 text-xs text-neutral-300 hover:bg-neutral-800 border-t border-neutral-800 transition";
-        fallback.innerHTML = `
-            <span>Search "<strong class="text-white">${trimmed}</strong>" on YouTube (or paste a YouTube URL above)</span>
-            <i class="fa-solid fa-arrow-up-right-from-square text-neutral-400"></i>
+    } else {
+        // Helpful prompt when no API key is configured
+        const setupBar = document.createElement("div");
+        setupBar.className = "flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs text-neutral-300 border-t border-neutral-800 bg-neutral-900/50";
+        setupBar.innerHTML = `
+            <span>Add a free Google API key (<i class="fa-solid fa-key text-emerald-400"></i>) for live top-5 song cards, or paste a YouTube URL.</span>
+            <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(trimmed)}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline flex items-center gap-1">
+                <span>Search on YouTube</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+            </a>
         `;
-        searchDropdown.appendChild(fallback);
+        searchDropdown.appendChild(setupBar);
     }
 }
 
@@ -913,26 +1087,42 @@ document.addEventListener("click", (e) => {
     }
 });
 
-// Optional YouTube Data API v3 Key setup
+// Optional Google / YouTube Data API Key & Google Custom Search CX setup
 btnYtKey.addEventListener("click", () => {
     const existing = localStorage.getItem(YT_API_KEY_STORAGE) || "";
     const entered = prompt(
-        "Optional: Paste a YouTube Data API v3 Key to enable live YouTube search results inside the dropdown (leave blank to clear):",
+        "Paste your free Google API Key (works with YouTube Data API v3 or Google Custom Search API). Leave blank to clear:",
         existing
     );
     if (entered === null) return;
     if (entered.trim()) {
         localStorage.setItem(YT_API_KEY_STORAGE, entered.trim());
         btnYtKey.classList.add("text-emerald-400");
+
+        const existingCx = localStorage.getItem(CSE_CX_STORAGE) || "";
+        const enteredCx = prompt(
+            "Optional: If using Google Custom Search JSON API, paste your Search Engine ID (cx). Leave blank to use YouTube Data API v3 (recommended for language detection):",
+            existingCx
+        );
+        if (enteredCx !== null) {
+            if (enteredCx.trim()) {
+                localStorage.setItem(CSE_CX_STORAGE, enteredCx.trim());
+            } else {
+                localStorage.removeItem(CSE_CX_STORAGE);
+            }
+        }
     } else {
         localStorage.removeItem(YT_API_KEY_STORAGE);
+        localStorage.removeItem(CSE_CX_STORAGE);
         btnYtKey.classList.remove("text-emerald-400");
     }
 });
 
-if (localStorage.getItem(YT_API_KEY_STORAGE)) {
-    btnYtKey.classList.add("text-emerald-400");
-}
+window.addEventListener("DOMContentLoaded", () => {
+    if (getYoutubeApiKey()) {
+        btnYtKey.classList.add("text-emerald-400");
+    }
+});
 
 document.getElementById("nav-home").addEventListener("click", () => {
     setActiveCategory("all");

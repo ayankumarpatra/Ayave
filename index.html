@@ -113,7 +113,7 @@
                     </div>
 
                     <!-- Search Results Dropdown (pops up in front of content) -->
-                    <div id="search-dropdown" class="hidden absolute left-0 right-0 mt-2 bg-[#1e1e1e] border border-neutral-700 rounded-xl shadow-2xl overflow-hidden z-50 max-h-80 overflow-y-auto">
+                    <div id="search-dropdown" class="hidden absolute left-0 right-0 mt-2 bg-[#1e1e1e] border border-neutral-700 rounded-xl shadow-2xl overflow-hidden z-50 max-h-[70vh] overflow-y-auto">
                         <!-- Populated dynamically by script.js -->
                     </div>
                 </div>
@@ -273,7 +273,13 @@
 
     <!-- Official YouTube IFrame Player API -->
     <script src="https://www.youtube.com/iframe_api"></script>
+    <!-- Expose Vite env key for client-side YouTube search -->
+    <script type="module">
+        window.__AYAVE_ENV__ = {
+            YOUTUBE_API_KEY: import.meta.env.VITE_YOUTUBE_API_KEY || ""
+        };
+    </script>
     <!-- App logic -->
-    <script src="./script.js"></script>
+    <script src="./script.js" defer></script>
 </body>
 </html>
