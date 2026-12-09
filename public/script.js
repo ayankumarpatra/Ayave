@@ -720,6 +720,26 @@ function createSearchResultCard({ youtubeId, title, artist, category }) {
 }
 
 async function fetchYoutubeSearchResults(query, apiKey) {
+    // Prefer secure server-side /api/youtube-search proxy (Vercel & local Vite dev)
+    if (!localStorage.getItem(CSE_CX_STORAGE)) {
+        try {
+            const proxyRes = await fetch(`/api/youtube-search?q=${encodeURIComponent(query)}`);
+            if (proxyRes.ok) {
+                const proxyData = await proxyRes.json();
+                return (proxyData.items || []).map((item) => ({
+                    youtubeId: item.youtubeId,
+                    title: item.title,
+                    artist: item.artist,
+                    category: mapYoutubeLanguageToCategory(item.langCode, item.title)
+                }));
+            }
+        } catch {
+            // Fall through to manual client key if provided
+        }
+    }
+
+    if (!apiKey) return null;
+
     const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=5&q=${encodeURIComponent(query)}&key=${encodeURIComponent(apiKey)}`;
     const searchRes = await fetch(searchUrl);
     const searchData = await searchRes.json();
@@ -772,7 +792,7 @@ async function fetchGoogleCseResults(query, apiKey, cx) {
 }
 
 function getYoutubeApiKey() {
-    return localStorage.getItem(YT_API_KEY_STORAGE) || window.__AYAVE_ENV__?.YOUTUBE_API_KEY || "";
+    return localStorage.getItem(YT_API_KEY_STORAGE) || "";
 }
 
 async function handleSearchDropdown(query) {
@@ -804,15 +824,19 @@ async function handleSearchDropdown(query) {
 
         const oembed = await fetchYoutubeOembed(directYtId);
         let langCode = "";
-        if (apiKey) {
-            try {
+        try {
+            const proxyRes = await fetch(`/api/youtube-search?id=${encodeURIComponent(directYtId)}`);
+            if (proxyRes.ok) {
+                const proxyData = await proxyRes.json();
+                langCode = proxyData.langCode || "";
+            } else if (apiKey) {
                 const detailsRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(directYtId)}&key=${encodeURIComponent(apiKey)}`);
                 const detailsData = await detailsRes.json();
                 const snippet = detailsData.items?.[0]?.snippet;
                 langCode = snippet?.defaultAudioLanguage || snippet?.defaultLanguage || "";
-            } catch {
-                // Ignore language lookup failure
             }
+        } catch {
+            // Ignore language lookup failure
         }
 
         const title = oembed?.title || `YouTube Track (${directYtId})`;
@@ -845,52 +869,50 @@ async function handleSearchDropdown(query) {
         searchDropdown.appendChild(localGrid);
     }
 
-    // 3. Live Google / YouTube Search (top 5 cards)
-    if (apiKey) {
-        const loadingEl = document.createElement("div");
-        loadingEl.className = "px-3 py-2.5 text-xs text-neutral-400";
-        loadingEl.textContent = cseCx ? "Searching via Google Search API..." : "Searching YouTube...";
-        searchDropdown.appendChild(loadingEl);
+    // 3. Live Google / YouTube Search (top 5 cards — via secure /api/youtube-search or manual key)
+    const loadingEl = document.createElement("div");
+    loadingEl.className = "px-3 py-2.5 text-xs text-neutral-400";
+    loadingEl.textContent = cseCx ? "Searching via Google Search API..." : "Searching YouTube...";
+    searchDropdown.appendChild(loadingEl);
 
-        try {
-            const results = cseCx
-                ? await fetchGoogleCseResults(trimmed, apiKey, cseCx)
-                : await fetchYoutubeSearchResults(trimmed, apiKey);
-            loadingEl.remove();
+    try {
+        const results = (cseCx && apiKey)
+            ? await fetchGoogleCseResults(trimmed, apiKey, cseCx)
+            : await fetchYoutubeSearchResults(trimmed, apiKey);
+        loadingEl.remove();
 
-            if (results.length > 0) {
-                const ytHeader = document.createElement("div");
-                ytHeader.className = "px-3 py-1.5 text-[10px] uppercase tracking-wider text-red-400 bg-neutral-900/80 font-semibold";
-                ytHeader.textContent = cseCx ? "Google Search Results (Top 5)" : "YouTube Results (Top 5)";
-                searchDropdown.appendChild(ytHeader);
+        if (results === null) {
+            // Neither server proxy nor manual API key is available
+            const setupBar = document.createElement("div");
+            setupBar.className = "flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs text-neutral-300 border-t border-neutral-800 bg-neutral-900/50";
+            setupBar.innerHTML = `
+                <span>Add a free Google API key (<i class="fa-solid fa-key text-emerald-400"></i>) for live top-5 song cards, or paste a YouTube URL.</span>
+                <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(trimmed)}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline flex items-center gap-1">
+                    <span>Search on YouTube</span>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+            `;
+            searchDropdown.appendChild(setupBar);
+        } else if (results.length > 0) {
+            const ytHeader = document.createElement("div");
+            ytHeader.className = "px-3 py-1.5 text-[10px] uppercase tracking-wider text-red-400 bg-neutral-900/80 font-semibold";
+            ytHeader.textContent = (cseCx && apiKey) ? "Google Search Results (Top 5)" : "YouTube Results (Top 5)";
+            searchDropdown.appendChild(ytHeader);
 
-                const grid = document.createElement("div");
-                grid.className = "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 p-3";
-                results.forEach((track) => {
-                    grid.appendChild(createSearchResultCard(track));
-                });
-                searchDropdown.appendChild(grid);
-            } else if (localMatches.length === 0) {
-                const emptyEl = document.createElement("div");
-                emptyEl.className = "px-3 py-3 text-xs text-neutral-400";
-                emptyEl.textContent = "No matching YouTube songs found.";
-                searchDropdown.appendChild(emptyEl);
-            }
-        } catch (err) {
-            loadingEl.textContent = "Could not reach Google / YouTube Search API.";
+            const grid = document.createElement("div");
+            grid.className = "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 p-3";
+            results.forEach((track) => {
+                grid.appendChild(createSearchResultCard(track));
+            });
+            searchDropdown.appendChild(grid);
+        } else if (localMatches.length === 0) {
+            const emptyEl = document.createElement("div");
+            emptyEl.className = "px-3 py-3 text-xs text-neutral-400";
+            emptyEl.textContent = "No matching YouTube songs found.";
+            searchDropdown.appendChild(emptyEl);
         }
-    } else {
-        // Helpful prompt when no API key is configured
-        const setupBar = document.createElement("div");
-        setupBar.className = "flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs text-neutral-300 border-t border-neutral-800 bg-neutral-900/50";
-        setupBar.innerHTML = `
-            <span>Add a free Google API key (<i class="fa-solid fa-key text-emerald-400"></i>) for live top-5 song cards, or paste a YouTube URL.</span>
-            <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(trimmed)}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline flex items-center gap-1">
-                <span>Search on YouTube</span>
-                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-            </a>
-        `;
-        searchDropdown.appendChild(setupBar);
+    } catch (err) {
+        loadingEl.textContent = "Could not reach Google / YouTube Search API.";
     }
 }
 

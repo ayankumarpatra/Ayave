@@ -273,12 +273,6 @@
 
     <!-- Official YouTube IFrame Player API -->
     <script src="https://www.youtube.com/iframe_api"></script>
-    <!-- Expose Vite env key for client-side YouTube search -->
-    <script type="module">
-        window.__AYAVE_ENV__ = {
-            YOUTUBE_API_KEY: import.meta.env.VITE_YOUTUBE_API_KEY || ""
-        };
-    </script>
     <!-- App logic -->
     <script src="./script.js" defer></script>
 </body>
